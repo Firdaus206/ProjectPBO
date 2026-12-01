@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CalcHub Pro — Smart Math & Converter Suite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slatebg: '#0b1120',
+                        slatecard: '#131c31',
+                        slatepanel: '#1a253c'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .btn-press { transition: transform 0.08s ease, background-color 0.15s ease; }
+        .btn-press:active { transform: scale(0.95); }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 999px; }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slatebg text-slate-800 dark:text-slate-100 w-screen min-h-screen lg:h-screen overflow-x-hidden lg:overflow-hidden select-none font-sans">
+
+    <!-- ==================== HALAMAN LOGIN / REGISTER ==================== -->
+    <div id="loginView" class="w-full min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+        <div class="bg-white/95 dark:bg-slatecard/95 backdrop-blur-xl border border-slate-200 dark:border-slate-700/70 rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl space-y-6">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-indigo-500/30 shrink-0">
+                    <i class="fa-solid fa-calculator"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">CalcHub <span class="text-indigo-500">Pro</span></h1>
+                    <p class="text-xs text-slate-400">Smart Math, Graph & 18-in-1 Converter Suite</p>
+                </div>
+            </div>
+
+            <div class="flex bg-slate-100 dark:bg-slatepanel p-1 rounded-xl text-xs font-semibold">
+                <button id="tabBtnLogin" onclick="switchAuthTab('login')" class="flex-1 py-2 rounded-lg bg-indigo-600 text-white shadow">Masuk Akun</button>
+                <button id="tabBtnReg" onclick="switchAuthTab('register')" class="flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400">Daftar Baru</button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-medium text-slate-400 block mb-1.5">Username</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                        <input type="text" id="authUser" value="admin" placeholder="Masukkan username" class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slatepanel border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-slate-400 block mb-1.5">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                        <input type="password" id="authPass" value="admin123" placeholder="Masukkan password" onkeydown="if(event.key==='Enter') submitAuth()" class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slatepanel border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div id="authMsg" class="text-xs text-center py-2 px-3 rounded-xl hidden"></div>
+
+                <button id="btnSubmitAuth" onclick="submitAuth()" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition">
+                    Masuk ke Workspace
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== WORKSPACE UTAMA ==================== -->
+    <div id="mainAppView" class="hidden w-full min-h-screen lg:h-full flex relative">
+
+        <!-- BACKDROP GELAP SAAT MENU TERBUKA DI HP -->
+        <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+        <!-- SIDEBAR BISA DIBUKA & DITUTUP DI HP MAUPUN DESKTOP -->
+        <aside id="mainSidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 max-w-[80vw] bg-white dark:bg-slatecard border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between p-4 shrink-0 shadow-2xl lg:shadow-none">
+            <div class="flex flex-col flex-1 overflow-hidden">
+                <!-- Brand + Tombol Tutup -->
+                <div class="flex items-center justify-between px-2 mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-white font-bold shadow">
+                            <i class="fa-solid fa-calculator"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-sm tracking-wide">CalcHub Pro</h2>
+                            <span class="text-[10px] text-emerald-500 font-medium"><i class="fa-solid fa-circle text-[7px] mr-1"></i>MySQL Active</span>
+                        </div>
+                    </div>
+                    <button onclick="toggleSidebar(false)" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slatepanel text-slate-400 hover:text-rose-500 flex items-center justify-center transition" title="Tutup Menu">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Quick Search Mode -->
+                <div class="relative mb-3">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                    <input type="text" id="searchMode" onkeyup="filterMenu()" placeholder="Cari 18 fitur hitung..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slatepanel border border-slate-200 dark:border-slate-700/70 text-xs focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <!-- List 18 Mode -->
+                <div id="menuContainer" class="flex-1 overflow-y-auto space-y-1 pr-1">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-1 pb-1">Kalkulator (5)</div>
+                    <button onclick="pilihMenu('standar', 'Standar', this)" class="nav-item active-nav w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium bg-indigo-600 text-white"><i class="fa-solid fa-calculator w-4 text-center"></i> Standar</button>
+                    <button onclick="pilihMenu('ilmiah', 'Ilmiah', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-flask w-4 text-center text-purple-400"></i> Ilmiah</button>
+                    <button onclick="pilihMenu('grafik', 'Pembuatan Grafik', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-chart-line w-4 text-center text-cyan-400"></i> Pembuatan Grafik</button>
+                    <button onclick="pilihMenu('programmer', 'Programmer', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-code w-4 text-center text-emerald-400"></i> Programmer</button>
+                    <button onclick="pilihMenu('tanggal', 'Penghitungan Tanggal', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-calendar-day w-4 text-center text-amber-400"></i> Penghitungan Tanggal</button>
+
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-3 pb-1">Pengonversi (13)</div>
+                    <button onclick="pilihMenu('konversi', 'Mata Uang', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-coins w-4 text-center text-yellow-400"></i> Mata Uang</button>
+                    <button onclick="pilihMenu('konversi', 'Volume', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-cube w-4 text-center text-blue-400"></i> Volume</button>
+                    <button onclick="pilihMenu('konversi', 'Panjang', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-ruler w-4 text-center text-indigo-400"></i> Panjang</button>
+                    <button onclick="pilihMenu('konversi', 'Berat dan Massa', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-weight-hanging w-4 text-center text-rose-400"></i> Berat dan Massa</button>
+                    <button onclick="pilihMenu('konversi', 'Suhu', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-temperature-half w-4 text-center text-orange-400"></i> Suhu</button>
+                    <button onclick="pilihMenu('konversi', 'Energi', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-fire-flame-curved w-4 text-center text-red-400"></i> Energi</button>
+                    <button onclick="pilihMenu('konversi', 'Area', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-vector-square w-4 text-center text-teal-400"></i> Area</button>
+                    <button onclick="pilihMenu('konversi', 'Kecepatan', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-gauge-high w-4 text-center text-sky-400"></i> Kecepatan</button>
+                    <button onclick="pilihMenu('konversi', 'Waktu', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-clock w-4 text-center text-violet-400"></i> Waktu</button>
+                    <button onclick="pilihMenu('konversi', 'Daya', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-bolt w-4 text-center text-amber-300"></i> Daya</button>
+                    <button onclick="pilihMenu('konversi', 'Data', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-hard-drive w-4 text-center text-emerald-300"></i> Data</button>
+                    <button onclick="pilihMenu('konversi', 'Tekanan', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-compress w-4 text-center text-pink-400"></i> Tekanan</button>
+                    <button onclick="pilihMenu('konversi', 'Sudut', this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slatepanel"><i class="fa-solid fa-compass-drafting w-4 text-center text-lime-400"></i> Sudut</button>
+                </div>
+            </div>
+
+            <!-- Footer Sidebar: Theme & Logout -->
+            <div class="pt-3 mt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                <button onclick="cycleTheme()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slatepanel text-xs font-medium hover:bg-indigo-600 hover:text-white transition">
+                    <i id="themeIcon" class="fa-solid fa-moon text-indigo-400"></i>
+                    <span id="themeLabel">Dark Mode</span>
+                </button>
+                <button onclick="prosesLogout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white text-xs font-semibold transition">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- AREA KONTEN TENGAH + RIWAYAT -->
+        <div class="flex-1 flex flex-col min-w-0 lg:overflow-hidden">
+            <!-- Top Bar Informatif -->
+            <header class="sticky top-0 z-20 h-14 bg-white/95 dark:bg-slatecard/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button onclick="toggleSidebar()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slatepanel border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm shrink-0 hover:bg-indigo-600 hover:text-white transition" title="Buka/Tutup Menu">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <span class="hidden sm:inline-block px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-500 text-xs font-bold shrink-0">MODE AKTIF</span>
+                    <h1 id="judulMode" class="text-sm sm:text-base font-bold truncate">Standar</h1>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-4 text-xs shrink-0">
+                    <span id="liveClock" class="text-slate-400 font-mono hidden md:inline"></span>
+                    <div class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slatepanel border border-slate-200 dark:border-slate-700">
+                        <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+                        <span id="sessionUserLabel" class="font-semibold max-w-[90px] truncate">admin</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Grid Workspace: Modul Utama (Atas/Kiri) + Panel Riwayat (Bawah/Kanan) -->
+            <div class="flex-1 p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 overflow-y-auto lg:overflow-hidden">
+
+                <!-- KOLOM MODUL INTERAKTIF (8 Kolom di Desktop) -->
+                <div class="lg:col-span-8 bg-white dark:bg-slatecard rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col justify-between shadow-sm lg:overflow-y-auto min-h-[430px] lg:min-h-0">
+
+                    <!-- 1. VIEW KALKULATOR (STANDAR & ILMIAH) -->
+                    <div id="viewKalkulator" class="flex flex-col h-full justify-between space-y-3 sm:space-y-4">
+                        <div class="bg-slate-100 dark:bg-slatepanel rounded-2xl p-3.5 sm:p-4 border border-slate-200 dark:border-slate-700/70 flex flex-col justify-between">
+                            <div class="flex justify-between items-center text-xs text-slate-400 mb-1 gap-2">
+                                <span id="subExpression" class="truncate">Siap menghitung</span>
+                                <button onclick="copyHasil()" class="hover:text-indigo-400 transition shrink-0" title="Salin Hasil"><i class="fa-regular fa-copy"></i> Salin</button>
+                            </div>
+                            <input type="text" id="display" readonly value="0" class="w-full bg-transparent text-right text-3xl sm:text-4xl font-bold font-mono focus:outline-none tracking-tight">
+                        </div>
+
+                        <!-- Keypad Standar -->
+                        <div id="panelStandar" class="grid grid-cols-4 gap-2 sm:gap-2.5 flex-1 min-h-[290px]">
+                            <button onclick="clearDisplay()" class="btn-press rounded-2xl bg-rose-500/15 text-rose-500 hover:bg-rose-500 hover:text-white font-bold text-base py-3 sm:py-0">AC</button>
+                            <button onclick="backspace()" class="btn-press rounded-2xl bg-slate-100 dark:bg-slatepanel hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-base py-3 sm:py-0"><i class="fa-solid fa-delete-left"></i></button>
+                            <button onclick="appendVal('%')" class="btn-press rounded-2xl bg-slate-100 dark:bg-slatepanel hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-base text-indigo-400 py-3 sm:py-0">%</button>
+                            <button onclick="appendVal('/')" class="btn-press rounded-2xl bg-indigo-500/15 text-indigo-400 hover:bg-indigo-600 hover:text-white font-bold text-lg py-3 sm:py-0">÷</button>
+
+                            <button onclick="appendVal('7')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">7</button>
+                            <button onclick="appendVal('8')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">8</button>
+                            <button onclick="appendVal('9')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">9</button>
+                            <button onclick="appendVal('*')" class="btn-press rounded-2xl bg-indigo-500/15 text-indigo-400 hover:bg-indigo-600 hover:text-white font-bold text-lg py-3 sm:py-0">×</button>
+
+                            <button onclick="appendVal('4')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">4</button>
+                            <button onclick="appendVal('5')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">5</button>
+                            <button onclick="appendVal('6')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">6</button>
+                            <button onclick="appendVal('-')" class="btn-press rounded-2xl bg-indigo-500/15 text-indigo-400 hover:bg-indigo-600 hover:text-white font-bold text-lg py-3 sm:py-0">−</button>
+
+                            <button onclick="appendVal('1')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">1</button>
+                            <button onclick="appendVal('2')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">2</button>
+                            <button onclick="appendVal('3')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">3</button>
+                            <button onclick="appendVal('+')" class="btn-press rounded-2xl bg-indigo-500/15 text-indigo-400 hover:bg-indigo-600 hover:text-white font-bold text-lg py-3 sm:py-0">+</button>
+
+                            <button onclick="appendVal('00')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-base py-3 sm:py-0">00</button>
+                            <button onclick="appendVal('0')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-lg py-3 sm:py-0">0</button>
+                            <button onclick="appendVal('.')" class="btn-press rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-lg py-3 sm:py-0">.</button>
+                            <button onclick="hitung()" class="btn-press rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:opacity-90 text-white font-bold text-xl shadow-lg shadow-indigo-500/25 py-3 sm:py-0">=</button>
+                        </div>
+
+                        <!-- Keypad Ilmiah Lengkap -->
+                        <div id="panelIlmiah" class="hidden grid grid-cols-5 gap-1.5 sm:gap-2 flex-1 min-h-[290px]">
+                            <button onclick="appendVal('sin(')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">sin</button>
+                            <button onclick="appendVal('cos(')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">cos</button>
+                            <button onclick="appendVal('tan(')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">tan</button>
+                            <button onclick="clearDisplay()" class="btn-press rounded-xl bg-rose-500/15 text-rose-500 font-bold text-xs py-2.5 sm:py-0">AC</button>
+                            <button onclick="backspace()" class="btn-press rounded-xl bg-slate-100 dark:bg-slatepanel font-semibold text-xs py-2.5 sm:py-0"><i class="fa-solid fa-delete-left"></i></button>
+
+                            <button onclick="appendVal('log(')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">log</button>
+                            <button onclick="appendVal('ln(')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">ln</button>
+                            <button onclick="appendVal('sqrt(')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">√x</button>
+                            <button onclick="appendVal('(')" class="btn-press rounded-xl bg-slate-100 dark:bg-slatepanel font-semibold text-xs py-2.5 sm:py-0">(</button>
+                            <button onclick="appendVal(')')" class="btn-press rounded-xl bg-slate-100 dark:bg-slatepanel font-semibold text-xs py-2.5 sm:py-0">)</button>
+
+                            <button onclick="appendVal('**2')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">x²</button>
+                            <button onclick="appendVal('7')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">7</button>
+                            <button onclick="appendVal('8')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">8</button>
+                            <button onclick="appendVal('9')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">9</button>
+                            <button onclick="appendVal('/')" class="btn-press rounded-xl bg-indigo-500/15 text-indigo-400 font-bold text-sm py-2.5 sm:py-0">÷</button>
+
+                            <button onclick="appendVal('**')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">xʸ</button>
+                            <button onclick="appendVal('4')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">4</button>
+                            <button onclick="appendVal('5')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">5</button>
+                            <button onclick="appendVal('6')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">6</button>
+                            <button onclick="appendVal('*')" class="btn-press rounded-xl bg-indigo-500/15 text-indigo-400 font-bold text-sm py-2.5 sm:py-0">×</button>
+
+                            <button onclick="appendVal('pi')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">π</button>
+                            <button onclick="appendVal('1')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">1</button>
+                            <button onclick="appendVal('2')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">2</button>
+                            <button onclick="appendVal('3')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">3</button>
+                            <button onclick="appendVal('-')" class="btn-press rounded-xl bg-indigo-500/15 text-indigo-400 font-bold text-sm py-2.5 sm:py-0">−</button>
+
+                            <button onclick="appendVal('e')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">e</button>
+                            <button onclick="appendVal('0')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold text-sm py-2.5 sm:py-0">0</button>
+                            <button onclick="appendVal('.')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-bold text-sm py-2.5 sm:py-0">.</button>
+                            <button onclick="appendVal('+')" class="btn-press rounded-xl bg-indigo-500/15 text-indigo-400 font-bold text-sm py-2.5 sm:py-0">+</button>
+                            <button onclick="hitung()" class="btn-press rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 text-white font-bold text-base py-2.5 sm:py-0">=</button>
+                        </div>
+                    </div>
+
+                    <!-- 2. VIEW PENGONVERSI UNIT -->
+                    <div id="viewKonversi" class="hidden flex-col h-full justify-between space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                            <div class="bg-slate-100 dark:bg-slatepanel p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-700/70 space-y-2">
+                                <span class="text-[11px] font-semibold uppercase text-slate-400">Nilai Awal</span>
+                                <input type="number" id="konvInput" value="1" oninput="hitungKonversiReal()" class="w-full bg-transparent text-2xl sm:text-3xl font-bold font-mono focus:outline-none text-indigo-400">
+                                <select id="unitSelect1" onchange="hitungKonversiReal()" class="w-full p-2 rounded-xl bg-white dark:bg-slatecard border border-slate-300 dark:border-slate-700 text-xs font-medium"></select>
+                            </div>
+
+                            <div class="bg-slate-100 dark:bg-slatepanel p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-700/70 space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[11px] font-semibold uppercase text-slate-400">Hasil Konversi</span>
+                                    <button onclick="tukarUnit()" class="text-xs text-indigo-400 hover:underline"><i class="fa-solid fa-right-left"></i> Tukar</button>
+                                </div>
+                                <div id="konvOutput" class="text-2xl sm:text-3xl font-bold font-mono text-emerald-400 truncate">1</div>
+                                <select id="unitSelect2" onchange="hitungKonversiReal()" class="w-full p-2 rounded-xl bg-white dark:bg-slatecard border border-slate-300 dark:border-slate-700 text-xs font-medium"></select>
+                            </div>
+                        </div>
+
+                        <div class="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl p-3.5 sm:p-4 flex flex-wrap justify-between items-center gap-3">
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-indigo-400">Ringkasan Konversi</p>
+                                <p id="infoKonversiRumus" class="text-xs text-slate-400 mt-0.5 break-words">1 Satuan = 1 Satuan</p>
+                            </div>
+                            <button onclick="simpanKonversiKeRiwayat()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow shrink-0">
+                                <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan ke Riwayat DB
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-2 flex-1 min-h-[210px]">
+                            <button onclick="tambahAngkaKonv('7')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">7</button>
+                            <button onclick="tambahAngkaKonv('8')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">8</button>
+                            <button onclick="tambahAngkaKonv('9')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">9</button>
+                            <button onclick="resetKonv()" class="btn-press rounded-xl bg-rose-500/15 text-rose-500 font-bold py-2.5 sm:py-0">Reset</button>
+
+                            <button onclick="tambahAngkaKonv('4')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">4</button>
+                            <button onclick="tambahAngkaKonv('5')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">5</button>
+                            <button onclick="tambahAngkaKonv('6')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">6</button>
+                            <button onclick="hapusAngkaKonv()" class="btn-press rounded-xl bg-slate-100 dark:bg-slatepanel font-semibold py-2.5 sm:py-0"><i class="fa-solid fa-delete-left"></i></button>
+
+                            <button onclick="tambahAngkaKonv('1')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">1</button>
+                            <button onclick="tambahAngkaKonv('2')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">2</button>
+                            <button onclick="tambahAngkaKonv('3')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">3</button>
+                            <button onclick="tambahAngkaKonv('.')" class="btn-press rounded-xl bg-slate-50 dark:bg-slate-800/80 font-bold py-2.5 sm:py-0">.</button>
+
+                            <button onclick="tambahAngkaKonv('0')" class="btn-press col-span-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">0</button>
+                            <button onclick="tambahAngkaKonv('00')" class="btn-press col-span-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 font-semibold py-2.5 sm:py-0">00</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. VIEW PEMBUATAN GRAFIK INTERAKTIF -->
+                    <div id="viewGrafik" class="hidden flex-col h-full space-y-3 min-h-[340px]">
+                        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                            <div class="flex items-center px-3 py-2 rounded-xl bg-slate-100 dark:bg-slatepanel border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold text-cyan-400">f(x) =</div>
+                            <input type="text" id="fungsiGrafik" value="x*x - 4" placeholder="Contoh: x*x, Math.sin(x)*3, 2*x+1" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-slate-100 dark:bg-slatepanel border border-slate-300 dark:border-slate-700 text-xs font-mono focus:outline-none focus:border-cyan-500">
+                            <button onclick="gambarGrafik()" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shrink-0">Plot Grafik</button>
+                        </div>
+                        <div class="flex flex-wrap gap-2 text-[11px]">
+                            <button onclick="setPresetGrafik('x*x - 4')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slatepanel hover:text-cyan-400">Parabola (x² - 4)</button>
+                            <button onclick="setPresetGrafik('Math.sin(x) * 3')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slatepanel hover:text-cyan-400">Gelombang Sin(x)</button>
+                            <button onclick="setPresetGrafik('2*x + 1')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slatepanel hover:text-cyan-400">Linear (2x + 1)</button>
+                        </div>
+                        <div class="flex-1 min-h-[240px] relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900">
+                            <canvas id="canvasGrafik" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 4. VIEW PROGRAMMER -->
+                    <div id="viewProgrammer" class="hidden flex-col h-full justify-between space-y-4">
+                        <div class="bg-slate-100 dark:bg-slatepanel p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+                            <label class="text-xs text-slate-400 block mb-1">Input Bilangan Desimal (DEC)</label>
+                            <input type="number" id="progInput" value="255" oninput="updateProgrammer()" class="w-full bg-transparent text-3xl font-bold font-mono text-emerald-400 focus:outline-none">
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 font-mono text-sm">
+                            <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slatepanel flex justify-between items-center gap-2"><span class="text-xs font-bold text-indigo-400">HEXADECIMAL (16)</span><span id="progHex" class="font-bold break-all text-right">FF</span></div>
+                            <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slatepanel flex justify-between items-center gap-2"><span class="text-xs font-bold text-emerald-400">DECIMAL (10)</span><span id="progDec" class="font-bold break-all text-right">255</span></div>
+                            <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slatepanel flex justify-between items-center gap-2"><span class="text-xs font-bold text-amber-400">OCTAL (8)</span><span id="progOct" class="font-bold break-all text-right">377</span></div>
+                            <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slatepanel flex justify-between items-center gap-2"><span class="text-xs font-bold text-cyan-400">BINARY (2)</span><span id="progBin" class="font-bold break-all text-right">11111111</span></div>
+                        </div>
+                    </div>
+
+                    <!-- 5. VIEW PENGHITUNGAN TANGGAL -->
+                    <div id="viewTanggal" class="hidden flex-col h-full justify-between space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-slate-100 dark:bg-slatepanel p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
+                                <label class="text-xs font-semibold text-slate-400">Tanggal Mulai</label>
+                                <input type="date" id="dateFrom" onchange="hitungSelisihTanggal()" class="w-full p-2.5 rounded-xl bg-white dark:bg-slatecard border border-slate-300 dark:border-slate-700 text-sm">
+                            </div>
+                            <div class="bg-slate-100 dark:bg-slatepanel p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
+                                <label class="text-xs font-semibold text-slate-400">Tanggal Akhir</label>
+                                <input type="date" id="dateTo" onchange="hitungSelisihTanggal()" class="w-full p-2.5 rounded-xl bg-white dark:bg-slatecard border border-slate-300 dark:border-slate-700 text-sm">
+                            </div>
+                        </div>
+                        <div class="bg-gradient-to-r from-indigo-600/20 to-cyan-500/20 border border-indigo-500/30 rounded-2xl p-6 text-center space-y-2">
+                            <span class="text-xs uppercase tracking-wider text-indigo-400 font-bold">Selisih Waktu</span>
+                            <h2 id="hasilTanggal" class="text-2xl sm:text-3xl font-bold">Hari yang sama</h2>
+                            <p id="detailTanggal" class="text-xs text-slate-400">0 Minggu • 0 Jam</p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- KOLOM RIWAYAT DATABASE MYSQL (4 Kolom di Desktop, Full di HP) -->
+                <div class="lg:col-span-4 bg-white dark:bg-slatecard rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col overflow-hidden shadow-sm min-h-[260px] lg:min-h-0">
+                    <div class="flex justify-between items-center pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+                        <div>
+                            <h3 class="font-bold text-sm">Riwayat Tersimpan</h3>
+                        </div>
+                        <button onclick="bersihkanSemua()" class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white text-[11px] font-semibold transition">
+                            <i class="fa-solid fa-trash-can mr-1"></i> Bersihkan
+                        </button>
+                    </div>
+
+                    <div id="history-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1 max-h-[320px] lg:max-h-none">
+                        <!-- List riwayat dari MySQL -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let authMode = 'login';
+        let currentUser = '';
+        let ekspresi = '';
+        let modeAktif = 'Standar';
+        let themeMode = localStorage.getItem('calchub_theme') || 'dark';
+        let sidebarOpen = window.innerWidth >= 1024;
+
+        function toggleSidebar(forceState) {
+            const sidebar = document.getElementById('mainSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (!sidebar || !backdrop) return;
+
+            sidebarOpen = typeof forceState === 'boolean' ? forceState : !sidebarOpen;
+
+            if (sidebarOpen) {
+                sidebar.classList.remove('hidden');
+                sidebar.classList.add('flex');
+                if (window.innerWidth < 1024) {
+                    backdrop.classList.remove('hidden');
+                } else {
+                    backdrop.classList.add('hidden');
+                }
+            } else {
+                sidebar.classList.add('hidden');
+                sidebar.classList.remove('flex');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        // Jembatan otomatis: pakai pywebview.api di Windows, atau fetch('/api/...') di Web / HP / APK
+        async function backendApi(method, ...args) {
+            if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[method] === 'function') {
+                return await window.pywebview.api[method](...args);
+            }
+            if (method === 'login') {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: args[0], password: args[1] })
+                });
+                return await res.json();
+            }
+            if (method === 'register') {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: args[0], password: args[1] })
+                });
+                return await res.json();
+            }
+            if (method === 'hitung_dan_simpan') {
+                const res = await fetch('/api/hitung', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: args[0], mode: args[1], ekspresi: args[2] })
+                });
+                return await res.json();
+            }
+            if (method === 'ambil_riwayat') {
+                const res = await fetch(`/api/riwayat?username=${encodeURIComponent(args[0])}`);
+                return await res.json();
+            }
+            if (method === 'hapus_riwayat') {
+                const res = await fetch(`/api/hapus/${args[0]}`, { method: 'POST' });
+                return await res.json();
+            }
+            if (method === 'bersihkan_semua_riwayat') {
+                const res = await fetch('/api/bersihkan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: args[0] })
+                });
+                return await res.json();
+            }
+        }
+
+        const unitDatabase = {
+            'Mata Uang': { 'USD (Dolar AS)': 1, 'IDR (Rupiah)': 18250, 'EUR (Euro)': 0.92, 'JPY (Yen Jepang)': 154.5, 'SGD (Dolar Singapura)': 1.35 },
+            'Volume': { 'Liter (L)': 1, 'Mililiter (mL)': 1000, 'Meter Kubik (m³)': 0.001, 'Galon (AS)': 0.264172, 'Sendok Makan': 67.628 },
+            'Panjang': { 'Meter (m)': 1, 'Kilometer (km)': 0.001, 'Sentimeter (cm)': 100, 'Milimeter (mm)': 1000, 'Inci (in)': 39.3701, 'Kaki (ft)': 3.28084, 'Mil (mi)': 0.000621371 },
+            'Berat dan Massa': { 'Kilogram (kg)': 1, 'Gram (g)': 1000, 'Miligram (mg)': 1000000, 'Ton': 0.001, 'Pound (lb)': 2.20462, 'Ons (oz)': 35.274 },
+            'Suhu': { 'Celcius (°C)': 'C', 'Fahrenheit (°F)': 'F', 'Kelvin (K)': 'K' },
+            'Energi': { 'Joule (J)': 1, 'Kilojoule (kJ)': 0.001, 'Kalori (cal)': 0.239006, 'Kilokalori (kcal)': 0.000239006, 'Watt-jam (Wh)': 0.000277778 },
+            'Area': { 'Meter Persegi (m²)': 1, 'Kilometer Persegi (km²)': 0.000001, 'Hektar (ha)': 0.0001, 'Kaki Persegi (ft²)': 10.7639, 'Acre': 0.000247105 },
+            'Kecepatan': { 'Meter/detik (m/s)': 1, 'Kilometer/jam (km/h)': 3.6, 'Mil/jam (mph)': 2.23694, 'Knot': 1.94384 },
+            'Waktu': { 'Detik (s)': 1, 'Menit (min)': 1/60, 'Jam (h)': 1/3600, 'Hari (d)': 1/86400, 'Minggu': 1/604800 },
+            'Daya': { 'Watt (W)': 1, 'Kilowatt (kW)': 0.001, 'Megawatt (MW)': 0.000001, 'Horsepower (hp)': 0.00134102 },
+            'Data': { 'Byte (B)': 1, 'Kilobyte (KB)': 1/1024, 'Megabyte (MB)': 1/(1024**2), 'Gigabyte (GB)': 1/(1024**3), 'Terabyte (TB)': 1/(1024**4) },
+            'Tekanan': { 'Pascal (Pa)': 1, 'Kilopascal (kPa)': 0.001, 'Bar': 0.00001, 'Atmosfer (atm)': 0.00000986923, 'PSI': 0.000145038 },
+            'Sudut': { 'Derajat (°)': 1, 'Radian (rad)': Math.PI / 180, 'Gradian (grad)': 1.111111 }
+        };
+
+        function switchAuthTab(mode) {
+            authMode = mode;
+            const btnLogin = document.getElementById('tabBtnLogin');
+            const btnReg = document.getElementById('tabBtnReg');
+            const submitBtn = document.getElementById('btnSubmitAuth');
+            document.getElementById('authMsg').classList.add('hidden');
+
+            if (mode === 'login') {
+                btnLogin.className = 'flex-1 py-2 rounded-lg bg-indigo-600 text-white shadow';
+                btnReg.className = 'flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400';
+                submitBtn.innerText = 'Masuk ke Workspace';
+            } else {
+                btnReg.className = 'flex-1 py-2 rounded-lg bg-indigo-600 text-white shadow';
+                btnLogin.className = 'flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400';
+                submitBtn.innerText = 'Buat Akun & Daftar';
+            }
+        }
+
+        async function submitAuth() {
+            const u = document.getElementById('authUser').value.trim();
+            const p = document.getElementById('authPass').value.trim();
+            const msgBox = document.getElementById('authMsg');
+
+            if (authMode === 'login') {
+                const res = await backendApi('login', u, p);
+                if (res.status === 'success') {
+                    currentUser = u;
+                    document.getElementById('sessionUserLabel').innerText = u;
+                    document.getElementById('loginView').classList.add('hidden');
+                    document.getElementById('mainAppView').classList.remove('hidden');
+                    toggleSidebar(window.innerWidth >= 1024);
+                    muatRiwayat();
+                } else {
+                    msgBox.innerText = res.message;
+                    msgBox.className = 'text-xs text-center py-2 px-3 rounded-xl bg-rose-500/15 text-rose-400 block';
+                }
+            } else {
+                const res = await backendApi('register', u, p);
+                msgBox.innerText = res.message;
+                if (res.status === 'success') {
+                    msgBox.className = 'text-xs text-center py-2 px-3 rounded-xl bg-emerald-500/15 text-emerald-400 block';
+                    switchAuthTab('login');
+                } else {
+                    msgBox.className = 'text-xs text-center py-2 px-3 rounded-xl bg-rose-500/15 text-rose-400 block';
+                }
+            }
+        }
+
+        function prosesLogout() {
+            toggleSidebar(false);
+            currentUser = '';
+            ekspresi = '';
+            document.getElementById('display').value = '0';
+            document.getElementById('mainAppView').classList.add('hidden');
+            document.getElementById('loginView').classList.remove('hidden');
+            document.getElementById('authMsg').classList.add('hidden');
+        }
+
+        function filterMenu() {
+            const q = document.getElementById('searchMode').value.toLowerCase();
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.style.display = btn.innerText.toLowerCase().includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        function pilihMenu(viewType, namaMode, btnEl) {
+            modeAktif = namaMode;
+            document.getElementById('judulMode').innerText = namaMode;
+
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('bg-indigo-600', 'text-white');
+                el.classList.add('text-slate-600', 'dark:text-slate-300');
+            });
+            if (btnEl) {
+                btnEl.classList.add('bg-indigo-600', 'text-white');
+                btnEl.classList.remove('text-slate-600', 'dark:text-slate-300');
+            }
+
+            ['viewKalkulator', 'viewKonversi', 'viewGrafik', 'viewProgrammer', 'viewTanggal'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+
+            if (viewType === 'standar') {
+                document.getElementById('viewKalkulator').classList.remove('hidden');
+                document.getElementById('panelStandar').classList.remove('hidden');
+                document.getElementById('panelIlmiah').classList.add('hidden');
+            } else if (viewType === 'ilmiah') {
+                document.getElementById('viewKalkulator').classList.remove('hidden');
+                document.getElementById('panelIlmiah').classList.remove('hidden');
+                document.getElementById('panelStandar').classList.add('hidden');
+            } else if (viewType === 'konversi') {
+                document.getElementById('viewKonversi').classList.remove('hidden');
+                setupUnitOptions(namaMode);
+            } else if (viewType === 'grafik') {
+                document.getElementById('viewGrafik').classList.remove('hidden');
+                setTimeout(gambarGrafik, 50);
+            } else if (viewType === 'programmer') {
+                document.getElementById('viewProgrammer').classList.remove('hidden');
+                updateProgrammer();
+            } else if (viewType === 'tanggal') {
+                document.getElementById('viewTanggal').classList.remove('hidden');
+                initTanggal();
+            }
+
+            if (window.innerWidth < 1024) {
+                toggleSidebar(false);
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('display').value = ekspresi || '0';
+        }
+        function appendVal(val) { ekspresi += val; updateDisplay(); }
+        function clearDisplay() { ekspresi = ''; document.getElementById('subExpression').innerText = 'Siap menghitung'; updateDisplay(); }
+        function backspace() { ekspresi = ekspresi.slice(0, -1); updateDisplay(); }
+
+        function copyHasil() {
+            navigator.clipboard.writeText(document.getElementById('display').value);
+            document.getElementById('subExpression').innerText = 'Tersalin ke clipboard!';
+        }
+
+        async function hitung() {
+            if (!ekspresi) return;
+            const exprAsli = ekspresi;
+            const res = await backendApi('hitung_dan_simpan', currentUser, modeAktif, exprAsli);
+            if (res.status === 'success') {
+                document.getElementById('subExpression').innerText = exprAsli + ' =';
+                ekspresi = res.hasil;
+                updateDisplay();
+                muatRiwayat();
+            } else {
+                document.getElementById('subExpression').innerText = res.message;
+            }
+        }
+
+        function setupUnitOptions(kategori) {
+            const units = Object.keys(unitDatabase[kategori]);
+            const u1 = document.getElementById('unitSelect1');
+            const u2 = document.getElementById('unitSelect2');
+            u1.innerHTML = units.map(u => `<option value="${u}">${u}</option>`).join('');
+            u2.innerHTML = units.map(u => `<option value="${u}">${u}</option>`).join('');
+            if (units.length > 1) u2.selectedIndex = 1;
+            hitungKonversiReal();
+        }
+
+        function tukarUnit() {
+            const u1 = document.getElementById('unitSelect1');
+            const u2 = document.getElementById('unitSelect2');
+            const temp = u1.selectedIndex;
+            u1.selectedIndex = u2.selectedIndex;
+            u2.selectedIndex = temp;
+            hitungKonversiReal();
+        }
+
+        function tambahAngkaKonv(val) {
+            const inp = document.getElementById('konvInput');
+            if (inp.value === '0' && val !== '.') inp.value = val;
+            else inp.value += val;
+            hitungKonversiReal();
+        }
+        function resetKonv() { document.getElementById('konvInput').value = '0'; hitungKonversiReal(); }
+        function hapusAngkaKonv() {
+            const inp = document.getElementById('konvInput');
+            inp.value = inp.value.slice(0, -1) || '0';
+            hitungKonversiReal();
+        }
+
+        function hitungKonversiReal() {
+            const val = parseFloat(document.getElementById('konvInput').value) || 0;
+            const u1 = document.getElementById('unitSelect1').value;
+            const u2 = document.getElementById('unitSelect2').value;
+            let hasil = 0;
+
+            if (modeAktif === 'Suhu') {
+                let celcius = val;
+                if (u1.includes('Fahrenheit')) celcius = (val - 32) * 5 / 9;
+                else if (u1.includes('Kelvin')) celcius = val - 273.15;
+
+                if (u2.includes('Celcius')) hasil = celcius;
+                else if (u2.includes('Fahrenheit')) hasil = (celcius * 9 / 5) + 32;
+                else if (u2.includes('Kelvin')) hasil = celcius + 273.15;
+            } else {
+                const factor1 = unitDatabase[modeAktif][u1];
+                const factor2 = unitDatabase[modeAktif][u2];
+                hasil = (val / factor1) * factor2;
+            }
+
+            const hasilFormat = Number(hasil.toFixed(6)).toLocaleString('id-ID', { maximumFractionDigits: 6 });
+            document.getElementById('konvOutput').innerText = hasilFormat;
+            document.getElementById('infoKonversiRumus').innerText = `${val} ${u1} = ${hasilFormat} ${u2}`;
+        }
+
+        async function simpanKonversiKeRiwayat() {
+            const teks = document.getElementById('infoKonversiRumus').innerText;
+            const res = await backendApi('hitung_dan_simpan', currentUser, modeAktif, teks);
+            if (res.status === 'success') {
+                muatRiwayat();
+            }
+        }
+
+        function setPresetGrafik(fn) {
+            document.getElementById('fungsiGrafik').value = fn;
+            gambarGrafik();
+        }
+
+        function gambarGrafik() {
+            const canvas = document.getElementById('canvasGrafik');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            const w = canvas.width, h = canvas.height;
+            const scale = 30;
+
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+            ctx.lineWidth = 1;
+            for (let x = w / 2 % scale; x < w; x += scale) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+            for (let y = h / 2 % scale; y < h; y += scale) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+            ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+            ctx.stroke();
+
+            const expr = document.getElementById('fungsiGrafik').value;
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            let first = true;
+            for (let px = 0; px < w; px++) {
+                const x = (px - w / 2) / scale;
+                try {
+                    const y = eval(expr);
+                    const py = h / 2 - y * scale;
+                    if (first) { ctx.moveTo(px, py); first = false; }
+                    else ctx.lineTo(px, py);
+                } catch (e) {}
+            }
+            ctx.stroke();
+        }
+
+        function updateProgrammer() {
+            const num = parseInt(document.getElementById('progInput').value) || 0;
+            document.getElementById('progHex').innerText = num.toString(16).toUpperCase();
+            document.getElementById('progDec').innerText = num.toString(10);
+            document.getElementById('progOct').innerText = num.toString(8);
+            document.getElementById('progBin').innerText = num.toString(2);
+        }
+
+        function initTanggal() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateFrom').value = today;
+            document.getElementById('dateTo').value = today;
+            hitungSelisihTanggal();
+        }
+
+        function hitungSelisihTanggal() {
+            const d1 = new Date(document.getElementById('dateFrom').value);
+            const d2 = new Date(document.getElementById('dateTo').value);
+            const diffDays = Math.ceil(Math.abs(d2 - d1) / (1000 * 60 * 60 * 24));
+            document.getElementById('hasilTanggal').innerText = diffDays === 0 ? 'Hari yang sama' : `${diffDays} Hari`;
+            document.getElementById('detailTanggal').innerText = `${(diffDays / 7).toFixed(1)} Minggu • ${diffDays * 24} Jam`;
+        }
+
+        async function muatRiwayat() {
+            const list = await backendApi('ambil_riwayat', currentUser);
+            const container = document.getElementById('history-list');
+            if (!list || list.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-slate-400 text-xs space-y-2"><i class="fa-solid fa-clock-rotate-left text-2xl opacity-30"></i><p>Belum ada riwayat perhitungan.</p></div>`;
+                return;
+            }
+            container.innerHTML = list.map(item => `
+                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slatepanel border border-slate-200 dark:border-slate-700/60 flex justify-between items-center gap-2 group">
+                    <div class="cursor-pointer overflow-hidden" onclick="pakaiUlang('${item.hasil}')">
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-400 font-semibold">${item.mode || 'Standar'}</span>
+                        <p class="text-xs text-slate-400 mt-1 truncate">${item.perhitungan}</p>
+                        <p class="text-sm font-bold font-mono text-emerald-400 truncate">= ${item.hasil}</p>
+                    </div>
+                    <button onclick="hapusSatu(${item.id})" class="text-slate-400 hover:text-rose-500 p-1.5 transition shrink-0"><i class="fa-solid fa-trash text-xs"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function pakaiUlang(val) {
+            ekspresi = val;
+            updateDisplay();
+        }
+        async function hapusSatu(id) {
+            await backendApi('hapus_riwayat', id);
+            muatRiwayat();
+        }
+        async function bersihkanSemua() {
+            await backendApi('bersihkan_semua_riwayat', currentUser);
+            muatRiwayat();
+        }
+
+        function applyTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            const label = document.getElementById('themeLabel');
+            if (themeMode === 'dark') {
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-moon text-indigo-400';
+                label.innerText = 'Dark Mode';
+            } else {
+                html.classList.remove('dark');
+                icon.className = 'fa-solid fa-sun text-amber-500';
+                label.innerText = 'Light Mode';
+            }
+        }
+        function cycleTheme() {
+            themeMode = themeMode === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('calchub_theme', themeMode);
+            applyTheme();
+        }
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('liveClock').innerText = now.toLocaleTimeString('id-ID');
+        }, 1000);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme();
+            toggleSidebar(window.innerWidth >= 1024);
+        });
+        window.addEventListener('pywebviewready', applyTheme);
+    </script>
+</body>
+</html>
