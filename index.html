@@ -25,6 +25,16 @@
         .btn-press:active { transform: scale(0.95); }
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 999px; }
+        html.dark select,
+        html.dark select option {
+            background-color: #131c31;
+            color: #f1f5f9;
+        }
+        html:not(.dark) select,
+        html:not(.dark) select option {
+            background-color: #ffffff;
+            color: #0f172a;
+        }
     </style>
 </head>
 <body class="bg-slate-100 dark:bg-slatebg text-slate-800 dark:text-slate-100 w-screen min-h-screen lg:h-screen overflow-x-hidden lg:overflow-hidden select-none font-sans">
@@ -152,8 +162,17 @@
                     <span class="hidden sm:inline-block px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-500 text-xs font-bold shrink-0">MODE AKTIF</span>
                     <h1 id="judulMode" class="text-sm sm:text-base font-bold truncate">Standar</h1>
                 </div>
-                <div class="flex items-center gap-2 sm:gap-4 text-xs shrink-0">
-                    <span id="liveClock" class="text-slate-400 font-mono hidden md:inline"></span>
+                <div class="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
+                    <!-- Pemilih Kategori dari Tabel kategori -->
+                    <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slatepanel border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1">
+                        <i class="fa-solid fa-tag text-indigo-400 text-[11px]"></i>
+                        <select id="kategoriSelect" onchange="terapkanFungsiKategori()" title="Kategori Perhitungan" class="bg-slate-100 dark:bg-slatepanel text-slate-800 dark:text-slate-100 text-xs font-semibold focus:outline-none cursor-pointer rounded-lg px-1 py-0.5">
+                            <option value="Umum">Umum</option>
+                            <option value="Belanja">Belanja</option>
+                            <option value="Akademik">Akademik</option>
+                        </select>
+                    </div>
+                    <span id="liveClock" class="text-slate-400 font-mono hidden xl:inline"></span>
                     <div class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slatepanel border border-slate-200 dark:border-slate-700">
                         <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
                         <span id="sessionUserLabel" class="font-semibold max-w-[90px] truncate">admin</span>
@@ -175,10 +194,55 @@
                                 <button onclick="copyHasil()" class="hover:text-indigo-400 transition shrink-0" title="Salin Hasil"><i class="fa-regular fa-copy"></i> Salin</button>
                             </div>
                             <input type="text" id="display" readonly value="0" class="w-full bg-transparent text-right text-3xl sm:text-4xl font-bold font-mono focus:outline-none tracking-tight">
+                            <div class="flex justify-between items-center text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/60 gap-2">
+                                <span id="kategoriDesc" class="truncate">Kategori: Umum — Perhitungan harian standar</span>
+                                <span id="presetInfo" class="text-cyan-400 truncate"></span>
+                            </div>
+                        </div>
+
+                        <!-- Bar Alat Bantu Khusus Kategori: BELANJA -->
+                        <div id="boxKategoriBelanja" class="hidden p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-2">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="font-bold text-amber-400"><i class="fa-solid fa-cart-shopping mr-1"></i>Kalkulator Diskon & Total Belanja</span>
+                                <span class="text-slate-400">Harga × (1 - Diskon%)</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <input type="number" id="belanjaHarga" placeholder="Harga (mis. 100000)" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slatecard border border-slate-300 dark:border-slate-700 text-xs font-mono focus:outline-none">
+                                <input type="number" id="belanjaDiskon" placeholder="Diskon % (mis. 20)" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slatecard border border-slate-300 dark:border-slate-700 text-xs font-mono focus:outline-none">
+                                <button onclick="terapkanBelanja()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+                                    Kirim ke Layar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Bar Alat Bantu Khusus Kategori: AKADEMIK -->
+                        <div id="boxKategoriAkademik" class="hidden p-3 rounded-2xl bg-purple-500/10 border border-purple-500/25 space-y-2">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="font-bold text-purple-400"><i class="fa-solid fa-graduation-cap mr-1"></i>Pintasan Rumus Akademik</span>
+                                <span class="text-slate-400">Mode Ilmiah Aktif</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 text-[11px]">
+                                <button onclick="appendVal('sqrt(')" class="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 font-mono">sqrt(x)</button>
+                                <button onclick="appendVal('**2')" class="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 font-mono">x²</button>
+                                <button onclick="appendVal('sin(')" class="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 font-mono">sin(deg)</button>
+                                <button onclick="appendVal('cos(')" class="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 font-mono">cos(deg)</button>
+                                <button onclick="appendVal('pi')" class="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 font-mono">π</button>
+                            </div>
+                        </div>
+
+                        <!-- Bar Rumus Preset dari Tabel rumus_preset -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                <span class="font-semibold uppercase tracking-wider"><i class="fa-solid fa-wand-magic-sparkles text-cyan-400 mr-1"></i>Rumus Preset</span>
+                                <span class="text-[10px]">Klik untuk memuat ke layar</span>
+                            </div>
+                            <div id="presetContainer" class="flex flex-wrap gap-1.5">
+                                <!-- Diisi otomatis dari tabel rumus_preset -->
+                            </div>
                         </div>
 
                         <!-- Keypad Standar -->
-                        <div id="panelStandar" class="grid grid-cols-4 gap-2 sm:gap-2.5 flex-1 min-h-[290px]">
+                        <div id="panelStandar" class="grid grid-cols-4 gap-2 sm:gap-2.5 flex-1 min-h-[260px]">
                             <button onclick="clearDisplay()" class="btn-press rounded-2xl bg-rose-500/15 text-rose-500 hover:bg-rose-500 hover:text-white font-bold text-base py-3 sm:py-0">AC</button>
                             <button onclick="backspace()" class="btn-press rounded-2xl bg-slate-100 dark:bg-slatepanel hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-base py-3 sm:py-0"><i class="fa-solid fa-delete-left"></i></button>
                             <button onclick="appendVal('%')" class="btn-press rounded-2xl bg-slate-100 dark:bg-slatepanel hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-base text-indigo-400 py-3 sm:py-0">%</button>
@@ -206,7 +270,7 @@
                         </div>
 
                         <!-- Keypad Ilmiah Lengkap -->
-                        <div id="panelIlmiah" class="hidden grid grid-cols-5 gap-1.5 sm:gap-2 flex-1 min-h-[290px]">
+                        <div id="panelIlmiah" class="hidden grid grid-cols-5 gap-1.5 sm:gap-2 flex-1 min-h-[260px]">
                             <button onclick="appendVal('sin(')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">sin</button>
                             <button onclick="appendVal('cos(')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">cos</button>
                             <button onclick="appendVal('tan(')" class="btn-press rounded-xl bg-purple-500/15 text-purple-400 font-semibold text-xs py-2.5 sm:py-0">tan</button>
@@ -349,13 +413,23 @@
 
                 <!-- KOLOM RIWAYAT DATABASE MYSQL (4 Kolom di Desktop, Full di HP) -->
                 <div class="lg:col-span-4 bg-white dark:bg-slatecard rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col overflow-hidden shadow-sm min-h-[260px] lg:min-h-0">
-                    <div class="flex justify-between items-center pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div class="flex justify-between items-center gap-2 pb-3 mb-2 border-b border-slate-200 dark:border-slate-800">
                         <div>
                             <h3 class="font-bold text-sm">Riwayat Tersimpan</h3>
                         </div>
                         <button onclick="bersihkanSemua()" class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white text-[11px] font-semibold transition">
                             <i class="fa-solid fa-trash-can mr-1"></i> Bersihkan
                         </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 mb-3">
+                        <span class="text-[11px] text-slate-400 shrink-0">Filter:</span>
+                        <select id="filterRiwayatKategori" onchange="renderRiwayatFiltered()" class="flex-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slatepanel text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none">
+                            <option value="ALL">Semua Kategori</option>
+                            <option value="Umum">Umum</option>
+                            <option value="Belanja">Belanja</option>
+                            <option value="Akademik">Akademik</option>
+                        </select>
                     </div>
 
                     <div id="history-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1 max-h-[320px] lg:max-h-none">
@@ -372,8 +446,113 @@
         let currentUser = '';
         let ekspresi = '';
         let modeAktif = 'Standar';
+        let riwayatCache = [];
+        let kategoriMap = {
+            'Umum': 'Perhitungan harian standar',
+            'Belanja': 'Perhitungan pengeluaran dan diskon',
+            'Akademik': 'Tugas kuliah dan praktikum'
+        };
         let themeMode = localStorage.getItem('calchub_theme') || 'dark';
         let sidebarOpen = window.innerWidth >= 1024;
+
+        function getKategoriAktif() {
+            const el = document.getElementById('kategoriSelect');
+            return (el && el.value) ? el.value : 'Umum';
+        }
+
+        function terapkanFungsiKategori() {
+            const kat = getKategoriAktif();
+            const desc = kategoriMap[kat] || '';
+            const infoEl = document.getElementById('kategoriDesc');
+            if (infoEl) {
+                infoEl.innerText = desc ? `Kategori: ${kat} — ${desc}` : `Kategori: ${kat}`;
+            }
+
+            const boxBelanja = document.getElementById('boxKategoriBelanja');
+            const boxAkademik = document.getElementById('boxKategoriAkademik');
+            if (boxBelanja) boxBelanja.classList.toggle('hidden', kat !== 'Belanja');
+            if (boxAkademik) boxAkademik.classList.toggle('hidden', kat !== 'Akademik');
+
+            if (kat === 'Akademik' && (modeAktif === 'Standar' || modeAktif === 'Ilmiah')) {
+                document.getElementById('panelIlmiah').classList.remove('hidden');
+                document.getElementById('panelStandar').classList.add('hidden');
+            } else if (kat === 'Umum' && modeAktif === 'Standar') {
+                document.getElementById('panelStandar').classList.remove('hidden');
+                document.getElementById('panelIlmiah').classList.add('hidden');
+            }
+        }
+
+        function terapkanBelanja() {
+            const harga = parseFloat(document.getElementById('belanjaHarga').value);
+            const diskon = parseFloat(document.getElementById('belanjaDiskon').value) || 0;
+            if (isNaN(harga) || harga <= 0) {
+                document.getElementById('subExpression').innerText = 'Masukkan harga belanja yang valid!';
+                return;
+            }
+            const faktor = (100 - diskon) / 100;
+            ekspresi = `${harga} * ${faktor}`;
+            updateDisplay();
+            document.getElementById('subExpression').innerText = `Harga ${harga} (diskon ${diskon}%) — tekan = untuk hitung`;
+        }
+
+        function renderPresetButtons(presetList) {
+            const container = document.getElementById('presetContainer');
+            if (!container) return;
+            const list = (Array.isArray(presetList) && presetList.length > 0) ? presetList : [
+                { nama_rumus: 'Penjumlahan Dasar', operator_default: '+', keterangan_rumus: 'Menjumlahkan dua bilangan' },
+                { nama_rumus: 'Pengurangan Selisih', operator_default: '-', keterangan_rumus: 'Menghitung selisih dua bilangan' },
+                { nama_rumus: 'Perkalian Total', operator_default: '*', keterangan_rumus: 'Mengalikan nilai atau harga' },
+                { nama_rumus: 'Pembagian Rata', operator_default: '/', keterangan_rumus: 'Membagi nilai secara merata' }
+            ];
+            container.innerHTML = list.map(item => {
+                const rawVal = item.operator_default || item.ekspresi || '';
+                const rawKet = item.keterangan_rumus || item.keterangan || '';
+                const safeNama = String(item.nama_rumus || 'Preset').replace(/'/g, "\\'");
+                const safeVal = String(rawVal).replace(/'/g, "\\'");
+                const safeKet = String(rawKet).replace(/'/g, "\\'");
+                return `<button onclick="pakaiPreset('${safeVal}', '${safeNama}', '${safeKet}')" class="px-2.5 py-1 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 text-cyan-300 text-[11px] font-medium transition" title="${safeKet}"><i class="fa-solid fa-bolt text-[10px] mr-1"></i>${item.nama_rumus}</button>`;
+            }).join('');
+        }
+
+        function pakaiPreset(val, nama, ket) {
+            if (!val) {
+                ekspresi = '';
+            } else {
+                ekspresi += val.trim();
+            }
+            updateDisplay();
+            const presetInfo = document.getElementById('presetInfo');
+            if (presetInfo) {
+                presetInfo.innerText = `${nama}${ket ? ': ' + ket : ''}`;
+            }
+        }
+
+        async function muatKategoriDanPreset() {
+            const data = await backendApi('ambil_kategori_dan_preset');
+            if (data && Array.isArray(data.kategori) && data.kategori.length > 0) {
+                const selectEl = document.getElementById('kategoriSelect');
+                const filterEl = document.getElementById('filterRiwayatKategori');
+                const prevVal = selectEl ? selectEl.value : 'Umum';
+                kategoriMap = {};
+                data.kategori.forEach(k => {
+                    kategoriMap[k.nama_kategori] = k.deskripsi || '';
+                });
+                if (selectEl) {
+                    selectEl.innerHTML = data.kategori.map(k => `<option value="${k.nama_kategori}">${k.nama_kategori}</option>`).join('');
+                    if (kategoriMap[prevVal] !== undefined) {
+                        selectEl.value = prevVal;
+                    }
+                }
+                if (filterEl) {
+                    const prevFilter = filterEl.value || 'ALL';
+                    filterEl.innerHTML = `<option value="ALL">Semua Kategori</option>` +
+                        data.kategori.map(k => `<option value="${k.nama_kategori}">${k.nama_kategori}</option>`).join('');
+                    filterEl.value = prevFilter;
+                }
+            }
+            terapkanFungsiKategori();
+            renderPresetButtons(data ? data.preset : []);
+        }
 
         function toggleSidebar(forceState) {
             const sidebar = document.getElementById('mainSidebar');
@@ -397,7 +576,6 @@
             }
         }
 
-        // Jembatan otomatis: pakai pywebview.api di Windows, atau fetch('/api/...') di Web / HP / APK
         async function backendApi(method, ...args) {
             if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[method] === 'function') {
                 return await window.pywebview.api[method](...args);
@@ -422,7 +600,12 @@
                 const res = await fetch('/api/hitung', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: args[0], mode: args[1], ekspresi: args[2] })
+                    body: JSON.stringify({
+                        username: args[0],
+                        mode: args[1],
+                        ekspresi: args[2],
+                        kategori: args[3] || 'Umum'
+                    })
                 });
                 return await res.json();
             }
@@ -440,6 +623,10 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username: args[0] })
                 });
+                return await res.json();
+            }
+            if (method === 'ambil_kategori_dan_preset') {
+                const res = await fetch('/api/meta');
                 return await res.json();
             }
         }
@@ -491,6 +678,7 @@
                     document.getElementById('loginView').classList.add('hidden');
                     document.getElementById('mainAppView').classList.remove('hidden');
                     toggleSidebar(window.innerWidth >= 1024);
+                    await muatKategoriDanPreset();
                     muatRiwayat();
                 } else {
                     msgBox.innerText = res.message;
@@ -546,6 +734,7 @@
                 document.getElementById('viewKalkulator').classList.remove('hidden');
                 document.getElementById('panelStandar').classList.remove('hidden');
                 document.getElementById('panelIlmiah').classList.add('hidden');
+                terapkanFungsiKategori();
             } else if (viewType === 'ilmiah') {
                 document.getElementById('viewKalkulator').classList.remove('hidden');
                 document.getElementById('panelIlmiah').classList.remove('hidden');
@@ -573,8 +762,18 @@
             document.getElementById('display').value = ekspresi || '0';
         }
         function appendVal(val) { ekspresi += val; updateDisplay(); }
-        function clearDisplay() { ekspresi = ''; document.getElementById('subExpression').innerText = 'Siap menghitung'; updateDisplay(); }
-        function backspace() { ekspresi = ekspresi.slice(0, -1); updateDisplay(); }
+        function clearDisplay() {
+            ekspresi = '';
+            document.getElementById('subExpression').innerText = 'Siap menghitung';
+            const presetInfo = document.getElementById('presetInfo');
+            if (presetInfo) presetInfo.innerText = '';
+            updateDisplay();
+        }
+        function backspace() {
+            if (!ekspresi) return;
+            ekspresi = ekspresi.slice(0, -1);
+            updateDisplay();
+        }
 
         function copyHasil() {
             navigator.clipboard.writeText(document.getElementById('display').value);
@@ -584,7 +783,8 @@
         async function hitung() {
             if (!ekspresi) return;
             const exprAsli = ekspresi;
-            const res = await backendApi('hitung_dan_simpan', currentUser, modeAktif, exprAsli);
+            const kat = getKategoriAktif();
+            const res = await backendApi('hitung_dan_simpan', currentUser, modeAktif, exprAsli, kat);
             if (res.status === 'success') {
                 document.getElementById('subExpression').innerText = exprAsli + ' =';
                 ekspresi = res.hasil;
@@ -654,7 +854,8 @@
 
         async function simpanKonversiKeRiwayat() {
             const teks = document.getElementById('infoKonversiRumus').innerText;
-            const res = await backendApi('hitung_dan_simpan', currentUser, modeAktif, teks);
+            const kat = getKategoriAktif();
+            const res = await backendApi('hitung_dan_simpan', currentUser, modeAktif, teks, kat);
             if (res.status === 'success') {
                 muatRiwayat();
             }
@@ -727,23 +928,39 @@
             document.getElementById('detailTanggal').innerText = `${(diffDays / 7).toFixed(1)} Minggu • ${diffDays * 24} Jam`;
         }
 
-        async function muatRiwayat() {
-            const list = await backendApi('ambil_riwayat', currentUser);
+        function renderRiwayatFiltered() {
             const container = document.getElementById('history-list');
-            if (!list || list.length === 0) {
+            const filterEl = document.getElementById('filterRiwayatKategori');
+            const selectedKat = filterEl ? filterEl.value : 'ALL';
+
+            const filtered = (selectedKat === 'ALL')
+                ? riwayatCache
+                : riwayatCache.filter(item => (item.kategori || 'Umum') === selectedKat);
+
+            if (!filtered || filtered.length === 0) {
                 container.innerHTML = `<div class="text-center py-10 text-slate-400 text-xs space-y-2"><i class="fa-solid fa-clock-rotate-left text-2xl opacity-30"></i><p>Belum ada riwayat perhitungan.</p></div>`;
                 return;
             }
-            container.innerHTML = list.map(item => `
+
+            container.innerHTML = filtered.map(item => `
                 <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slatepanel border border-slate-200 dark:border-slate-700/60 flex justify-between items-center gap-2 group">
                     <div class="cursor-pointer overflow-hidden" onclick="pakaiUlang('${item.hasil}')">
-                        <span class="text-[10px] px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-400 font-semibold">${item.mode || 'Standar'}</span>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-400 font-semibold">${item.mode || 'Standar'}</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-400 font-semibold">${item.kategori || 'Umum'}</span>
+                        </div>
                         <p class="text-xs text-slate-400 mt-1 truncate">${item.perhitungan}</p>
                         <p class="text-sm font-bold font-mono text-emerald-400 truncate">= ${item.hasil}</p>
                     </div>
                     <button onclick="hapusSatu(${item.id})" class="text-slate-400 hover:text-rose-500 p-1.5 transition shrink-0"><i class="fa-solid fa-trash text-xs"></i></button>
                 </div>
             `).join('');
+        }
+
+        async function muatRiwayat() {
+            const list = await backendApi('ambil_riwayat', currentUser);
+            riwayatCache = Array.isArray(list) ? list : [];
+            renderRiwayatFiltered();
         }
 
         function pakaiUlang(val) {
@@ -786,6 +1003,8 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             applyTheme();
+            renderPresetButtons([]);
+            terapkanFungsiKategori();
             toggleSidebar(window.innerWidth >= 1024);
         });
         window.addEventListener('pywebviewready', applyTheme);
