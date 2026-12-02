@@ -39,6 +39,7 @@ class KalkulatorMySQLOOP:
                         id INT AUTO_INCREMENT PRIMARY KEY,
                         username VARCHAR(50) NOT NULL,
                         mode VARCHAR(50) DEFAULT 'Standar',
+                        kategori VARCHAR(50) DEFAULT 'Umum',
                         perhitungan VARCHAR(255) NOT NULL,
                         hasil VARCHAR(255) NOT NULL
                     )
@@ -47,8 +48,12 @@ class KalkulatorMySQLOOP:
                     cursor.execute("ALTER TABLE riwayat ADD COLUMN mode VARCHAR(50) DEFAULT 'Standar' AFTER username")
                 except Exception:
                     pass
+                try:
+                    cursor.execute("ALTER TABLE riwayat ADD COLUMN kategori VARCHAR(50) DEFAULT 'Umum' AFTER mode")
+                except Exception:
+                    pass
 
-                # 3. Tabel kategori (Baru)
+                # 3. Tabel kategori
                 cursor.execute("""
                     CREATE TABLE IF NOT EXISTS kategori (
                         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -57,7 +62,7 @@ class KalkulatorMySQLOOP:
                     )
                 """)
 
-                # 4. Tabel rumus_preset (Baru)
+                # 4. Tabel rumus_preset
                 cursor.execute("""
                     CREATE TABLE IF NOT EXISTS rumus_preset (
                         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -67,7 +72,7 @@ class KalkulatorMySQLOOP:
                     )
                 """)
 
-                # 5. Tabel log_aktivitas (Baru)
+                # 5. Tabel log_aktivitas
                 cursor.execute("""
                     CREATE TABLE IF NOT EXISTS log_aktivitas (
                         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -87,11 +92,11 @@ class KalkulatorMySQLOOP:
                 cursor.execute("SELECT COUNT(*) as total FROM kategori")
                 if cursor.fetchone()['total'] == 0:
                     cursor.executemany(
-                        "INSERT INTO kategori (nama_kategori, deskripsi) VALUES (%s, %s)",
+                        "INSERT IGNORE INTO kategori (nama_kategori, deskripsi) VALUES (%s, %s)",
                         [
-                            ("Standar", "Perhitungan aritmatika dasar"),
-                            ("Ilmiah", "Fungsi trigonometri, logaritma, dan pangkat"),
-                            ("Konverter", "Konversi satuan dan nilai")
+                            ("Umum", "Perhitungan harian standar"),
+                            ("Belanja", "Perhitungan pengeluaran dan diskon"),
+                            ("Akademik", "Tugas kuliah dan praktikum")
                         ]
                     )
 
@@ -157,7 +162,7 @@ class KalkulatorMySQLOOP:
         except Exception:
             return {"status": "error", "message": "Username sudah digunakan!"}
 
-    def hitung_dan_simpan(self, username, mode, ekspresi):
+    def hitung_dan_simpan(self, username, mode, ekspresi, kategori="Umum"):
         try:
             safe_env = {
                 "__builtins__": None,
@@ -184,13 +189,17 @@ class KalkulatorMySQLOOP:
                     hasil_str = str(hasil_num)
                 perhitungan_str = str(ekspresi)
 
+            kat_bersih = (kategori or "Umum").strip()
             connection = self.get_connection()
             with connection.cursor() as cursor:
-                sql = "INSERT INTO riwayat (username, mode, perhitungan, hasil) VALUES (%s, %s, %s, %s)"
-                cursor.execute(sql, (username, mode, perhitungan_str, hasil_str))
+                sql = """
+                    INSERT INTO riwayat (username, mode, kategori, perhitungan, hasil)
+                    VALUES (%s, %s, %s, %s, %s)
+                """
+                cursor.execute(sql, (username, mode, kat_bersih, perhitungan_str, hasil_str))
                 connection.commit()
 
-            self.catat_log(username, "HITUNG", f"[{mode}] {perhitungan_str} = {hasil_str}")
+            self.catat_log(username, "HITUNG", f"[{mode} | {kat_bersih}] {perhitungan_str} = {hasil_str}")
             return {"status": "success", "hasil": hasil_str}
         except Exception:
             return {"status": "error", "message": "Format perhitungan tidak valid!"}
@@ -199,7 +208,7 @@ class KalkulatorMySQLOOP:
         try:
             connection = self.get_connection()
             with connection.cursor() as cursor:
-                sql = "SELECT id, mode, perhitungan, hasil FROM riwayat WHERE username = %s ORDER BY id DESC"
+                sql = "SELECT id, mode, kategori, perhitungan, hasil FROM riwayat WHERE username = %s ORDER BY id DESC"
                 cursor.execute(sql, (username,))
                 return cursor.fetchall()
         except Exception as e:
@@ -232,15 +241,21 @@ class KalkulatorMySQLOOP:
         try:
             connection = self.get_connection()
             with connection.cursor() as cursor:
-                cursor.execute("SELECT * FROM kategori ORDER BY id ASC")
+                try:
+                    cursor.execute("SELECT * FROM kategori ORDER BY id_kategori ASC")
+                except Exception:
+                    cursor.execute("SELECT * FROM kategori ORDER BY id ASC")
                 kategori = cursor.fetchall()
-                cursor.execute("SELECT * FROM rumus_preset ORDER BY id ASC")
+
+                try:
+                    cursor.execute("SELECT * FROM rumus_preset ORDER BY id_rumus ASC")
+                except Exception:
+                    cursor.execute("SELECT * FROM rumus_preset ORDER BY id ASC")
                 preset = cursor.fetchall()
             return {"kategori": kategori, "preset": preset}
         except Exception as e:
             print(f"Error ambil kategori/preset: {e}")
             return {"kategori": [], "preset": []}
-
 
 # ==========================================
 # SERVER FLASK UNTUK AKSES WEB / MOBILE / APK
@@ -272,7 +287,8 @@ def api_hitung():
     return jsonify(api.hitung_dan_simpan(
         data.get('username', 'admin'),
         data.get('mode', 'Standar'),
-        data.get('ekspresi', '')
+        data.get('ekspresi', ''),
+        data.get('kategori', 'Umum')
     ))
 
 
